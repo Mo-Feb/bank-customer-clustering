@@ -1,91 +1,115 @@
-# Bank Customer Clustering (Behavior-Based Segmentation)
+# Bank Customer Segmentation using K-Means Clustering
 
-Segmentasi nasabah bank menggunakan K-Means Clustering berdasarkan perilaku transaksi, dengan pipeline preprocessing lengkap (outlier handling, encoding, scaling, binning) dan validasi dimensionalitas menggunakan PCA.
+Bank customer segmentation using K-Means Clustering based on transaction behavior, supported by a comprehensive preprocessing pipeline (outlier handling, encoding, scaling, and feature binning) and cluster validation through Principal Component Analysis (PCA).
 
 ## Background
 
-Bank ingin memahami pola perilaku nasabahnya untuk kebutuhan segmentasi (bukan untuk deteksi fraud, meskipun dataset asalnya untuk fraud detection). Proyek ini menggunakan pendekatan unsupervised learning untuk mengelompokkan nasabah ke dalam beberapa segmen berdasarkan pola transaksi, usia, saldo, dan aktivitas login mereka, tanpa label target apa pun.
+Banks often need to understand customer behavior to improve marketing strategies, personalize services, and identify different customer profiles. Although the original dataset was created for fraud detection, this project repurposes it for **unsupervised learning**, clustering customers based on their transaction patterns, demographics, account balances, and login activity without using any target labels.
 
 ## Dataset
 
-- **Source:** [Bank Transaction Dataset for Fraud Detection](https://www.kaggle.com/datasets/valakhorasani/bank-transaction-dataset-for-fraud-detection) (Kaggle)
-- **Fitur yang digunakan:** `TransactionAmount`, `CustomerAge`, `TransactionDuration`, `LoginAttempts`, `AccountBalance`, serta beberapa fitur kategorikal (channel transaksi, tipe transaksi, dll.)
-- **Catatan:** Kolom identifier (`TransactionID`, `AccountID`, `DeviceID`, `IPAddress`, `MerchantID`, `TransactionDate`) di-drop karena tidak relevan untuk clustering.
+- **Source:** Bank Transaction Dataset for Fraud Detection (Kaggle)
+- **Features Used:** `TransactionAmount`, `CustomerAge`, `TransactionDuration`, `LoginAttempts`, `AccountBalance`, and several categorical features (transaction channel, transaction type, etc.)
+- **Note:** Identifier columns (`TransactionID`, `AccountID`, `DeviceID`, `IPAddress`, `MerchantID`, and `TransactionDate`) were removed because they do not contribute to clustering.
+
+---
 
 ## Methodology / Pipeline
 
-```
+```text
 Raw Data
    │
-   ├─► EDA (head, info, describe, correlation matrix, histogram, boxplot)
+   ├─► Exploratory Data Analysis (EDA)
+   │     ├─ Dataset overview
+   │     ├─ Descriptive statistics
+   │     ├─ Correlation matrix
+   │     ├─ Histograms
+   │     └─ Boxplots
    │
    ├─► Data Cleaning
-   │     ├─ Null check & dropna (~3% data hilang)
+   │     ├─ Missing value handling (~3% removed)
    │     ├─ Duplicate removal
-   │     └─ Drop kolom ID / Address / Date
+   │     └─ Remove identifier and date columns
    │
-   ├─► Preprocessing
-   │     ├─ Label Encoding (fitur kategorikal)
-   │     ├─ Outlier handling (drop, fokus di TransactionAmount)
-   │     ├─ Standard Scaling (fitur numerik)
-   │     └─ Binning TransactionAmount & CustomerAge (+ encode)
+   ├─► Data Preprocessing
+   │     ├─ Label Encoding (categorical features)
+   │     ├─ Outlier removal (primarily TransactionAmount)
+   │     ├─ Standard Scaling (numerical features)
+   │     └─ Feature binning (TransactionAmount & CustomerAge)
    │
    ├─► Clustering
-   │     ├─ Elbow Method (KElbowVisualizer) → k = 4
-   │     ├─ K-Means Clustering (k=4)
-   │     ├─ Validasi dengan PCA (2D projection)
-   │     └─ Silhouette Score: 0.499
+   │     ├─ Elbow Method → Optimal k = 4
+   │     ├─ K-Means Clustering
+   │     ├─ PCA for 2D visualization
+   │     └─ Silhouette Score evaluation
    │
-   └─► Interpretasi Cluster
-         ├─ Descriptive stats per cluster (mean, min, max)
-         └─ Export data_clustering.csv
+   └─► Cluster Interpretation
+         ├─ Cluster descriptive statistics
+         └─ Export clustered dataset
 ```
+
+---
 
 ## Tools & Tech Stack
 
-- **Language:** Python
+- **Programming Language:** Python
 - **Data Processing:** Pandas, NumPy
 - **Preprocessing:** Scikit-learn (`LabelEncoder`, `StandardScaler`)
-- **Clustering:** Scikit-learn (`KMeans`, `PCA`), Yellowbrick (`KElbowVisualizer`)
+- **Machine Learning:** Scikit-learn (`KMeans`, `PCA`)
+- **Cluster Evaluation:** Yellowbrick (`KElbowVisualizer`)
 - **Visualization:** Matplotlib, Seaborn
 - **Model Persistence:** Joblib
+
+---
 
 ## Key Results
 
 | Metric | Value |
-|---|---|
-| Optimal k (Elbow Method) | **4** |
+|------|------:|
+| Optimal Number of Clusters | **4** |
 | Silhouette Score | **0.499** |
-| Distortion Score at k=4 | 100,045,395.75 |
-| Dominant correlation found | CustomerAge ↔ AccountBalance (r = 0.32) |
+| Distortion Score (k = 4) | 100,045,395.75 |
+| Strongest Feature Correlation | CustomerAge ↔ AccountBalance (**r = 0.32**) |
 
-Korelasi antar fitur numerik secara umum lemah (< 0.05), kecuali antara usia nasabah dan saldo rekening yang menunjukkan korelasi moderat positif **(0.32)** mengindikasikan nasabah yang lebih tua cenderung memiliki saldo lebih besar.
+Most numerical features exhibited weak correlations (< 0.05). The only notable relationship was a moderate positive correlation (**r = 0.32**) between **CustomerAge** and **AccountBalance**, suggesting that older customers generally tend to maintain higher account balances.
 
-Hasil clustering membagi nasabah ke dalam **4 segmen** berdasarkan kombinasi nilai transaksi, usia, dan saldo. Visualisasi PCA menunjukkan pemisahan cluster yang cukup jelas di sepanjang komponen utama pertama (PCA1), mengonfirmasi validitas hasil K-Means pada data berdimensi tinggi.
+The K-Means algorithm successfully grouped customers into **four distinct behavioral segments** based on transaction amount, customer age, account balance, and other transactional characteristics. PCA visualization showed reasonably well-separated clusters along the first principal component, supporting the effectiveness of the clustering results on the high-dimensional dataset.
+
+---
 
 ## Visualizations
 
-**Correlation Matrix** <br>
-<img src="images/01_correlation_matrix.png" alt="correlation matrix" width="400"/>
+### Correlation Matrix
 
-**Distribution & Outlier Check** <br>
-<img src="images/02_histograms_distribution.png" alt="histograms distribution" width="400"/> <br>
-<img src="images/03_boxplot_outlier_detection.png" alt="boxplot outlier detection" width="400"/>
+<img src="images/01_correlation_matrix.png" alt="Correlation Matrix" width="400"/>
 
-**Outlier Handling (TransactionAmount)** <br>
-<img src="images/04_outlier_distribution_transactionamount.png" alt="outlier before removal" width="400"/> <br>
-<img src="images/05_transactionamount_after_outlier_removal.png" alt="outlier after removal" width="400"/>
+### Data Distribution & Outlier Detection
 
-**Elbow Method — Optimal k** <br>
-<img src="images/06_elbow_method_kmeans.png" alt="elbow method" width="400"/>
+<img src="images/02_histograms_distribution.png" alt="Histograms" width="400"/>
 
-**Cluster Visualization** <br>
-<img src="images/07_cluster_visualization_scatter.png" alt="cluster scatter plot" width="400"/> <br>
-<img src="images/08_cluster_visualization_pca.png" alt="cluster pca projection" width="400"/>
+<img src="images/03_boxplot_outlier_detection.png" alt="Boxplots" width="400"/>
+
+### Outlier Handling (TransactionAmount)
+
+<img src="images/04_outlier_distribution_transactionamount.png" alt="Before Outlier Removal" width="400"/>
+
+<img src="images/05_transactionamount_after_outlier_removal.png" alt="After Outlier Removal" width="400"/>
+
+### Elbow Method
+
+<img src="images/06_elbow_method_kmeans.png" alt="Elbow Method" width="400"/>
+
+### Cluster Visualization
+
+<img src="images/07_cluster_visualization_scatter.png" alt="Cluster Scatter Plot" width="400"/>
+
+<img src="images/08_cluster_visualization_pca.png" alt="PCA Projection" width="400"/>
+
+---
 
 ## Repository Structure
 
-```
+```text
 bank-customer-clustering/
 ├── README.md
 ├── notebooks/
@@ -100,21 +124,27 @@ bank-customer-clustering/
 │   ├── 07_cluster_visualization_scatter.png
 │   └── 08_cluster_visualization_pca.png
 ├── models/
-│   ├── model_clustering.h5
-│   └── PCA_model_clustering.h5
+│   ├── model_clustering.joblib
+│   └── pca_model.joblib
 ├── data/
 │   └── data_clustering_inverse.csv
 └── requirements.txt
 ```
 
+---
+
 ## How to Run
 
 ```bash
 pip install -r requirements.txt
+
 jupyter notebook notebooks/clustering.ipynb
 ```
 
+---
+
 ## Notes
 
-- Proyek ini merupakan bagian dari program **Studi Independen Asah by Dicoding (MBKM)**.
-- Dataset asli ditujukan untuk fraud detection, namun pada proyek ini digunakan murni untuk eksplorasi pola perilaku nasabah melalui unsupervised clustering.
+- This project was completed as part of the **Asah Independent Study Program by Dicoding (MBKM)**.
+- Although the original dataset was designed for fraud detection, this project focuses exclusively on **behavior-based customer segmentation** using unsupervised learning techniques.
+- The clustering workflow includes comprehensive preprocessing, optimal cluster selection using the Elbow Method, evaluation with the Silhouette Score, and PCA visualization to validate cluster separability.
